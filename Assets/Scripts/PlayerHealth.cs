@@ -13,34 +13,35 @@ public class PlayerHealth : MonoBehaviour
     public AudioSource audioSource; // Audio source untuk memainkan suara
     public float jumpscareDuration = 5f; // Durasi jumpscare
 
+    private CharacterMovement characterMovement;
     private int currentHealth; // Jumlah nyawa saat ini
     private Transform checkpoint; // Titik checkpoint
 
     void Start()
     {
-        currentHealth = hearts.Length; // Set health sesuai jumlah hati
-        jumpscarePanel.SetActive(false); // Matikan jumpscare saat mulai
-        gameOverPanel.SetActive(false); // Matikan game over panel saat mulai
-        checkpoint = null; // Pastikan checkpoint awal null
+        currentHealth = hearts.Length;
+        jumpscarePanel.SetActive(false);
+        gameOverPanel.SetActive(false);
+        checkpoint = null;
 
-        // Validasi AudioSource
         if (audioSource == null)
         {
             audioSource = GetComponent<AudioSource>();
             if (audioSource == null)
-            {
                 Debug.LogWarning("AudioSource tidak terpasang pada Player!");
-            }
         }
 
-        // Pastikan player respawn di respawnPoint saat mulai
+        characterMovement = GetComponent<CharacterMovement>();
+        if (characterMovement == null)
+            Debug.LogWarning("CharacterMovement script tidak ditemukan pada Player!");
+
         transform.position = respawnPoint.position;
     }
 
     public void TakeDamage()
     {
-        currentHealth--; // Kurangi health
-        UpdateHeartsUI(); // Perbarui tampilan UI
+        currentHealth--;
+        UpdateHeartsUI();
         Debug.Log("Player took damage. Current Health: " + currentHealth);
 
         if (currentHealth > 0)
@@ -57,52 +58,49 @@ public class PlayerHealth : MonoBehaviour
     {
         for (int i = 0; i < hearts.Length; i++)
         {
-            hearts[i].enabled = i < currentHealth; // Tampilkan/hilangkan hati
+            hearts[i].enabled = i < currentHealth;
         }
     }
+
     private IEnumerator TriggerJumpscare()
-{
-    jumpscarePanel.SetActive(true); // Tampilkan jumpscare
-
-    if (jumpscareSound != null)
     {
-        audioSource.PlayOneShot(jumpscareSound); // Putar suara jumpscare
-    }
+        if (characterMovement != null)
+            characterMovement.enabled = false;  // Disable movement saat jumpscare
 
-    yield return new WaitForSeconds(jumpscareDuration); // Tunggu durasi jumpscare
+        jumpscarePanel.SetActive(true);
 
-    jumpscarePanel.SetActive(false); // Sembunyikan jumpscare
+        if (jumpscareSound != null)
+            audioSource.PlayOneShot(jumpscareSound);
 
-    // Reset posisi Ambacong setelah jumpscare selesai
-    TriggerAmbacong triggerAmbacong = FindObjectOfType<TriggerAmbacong>();
-    if (triggerAmbacong != null)
-    {
-        triggerAmbacong.ResetAmbacong();
-    }
+        yield return new WaitForSeconds(jumpscareDuration);
 
-    // Respawn player
-    if (checkpoint != null)
-    {
-        transform.position = checkpoint.position; // Respawn ke checkpoint
+        jumpscarePanel.SetActive(false);
+
+        if (characterMovement != null)
+            characterMovement.enabled = true;   // Enable movement kembali
+
+        if (checkpoint != null)
+            transform.position = checkpoint.position;
+        else
+            transform.position = respawnPoint.position;
+
+        TriggerAmbacong triggerAmbacong = FindObjectOfType<TriggerAmbacong>();
+        if (triggerAmbacong != null)
+            triggerAmbacong.ResetAmbacong();
     }
-    else
-    {
-        transform.position = respawnPoint.position; // Respawn ke titik awal
-    }
-}
 
     private void GameOver()
     {
         Debug.Log("Game Over");
-        gameOverPanel.SetActive(true); // Tampilkan panel game over
-        Time.timeScale = 0; // Pause game
+        gameOverPanel.SetActive(true);
+        Time.timeScale = 0;
     }
 
     public void SetCheckpoint(Transform newCheckpoint)
     {
         if (newCheckpoint != null)
         {
-            checkpoint = newCheckpoint; // Set checkpoint baru
+            checkpoint = newCheckpoint;
             Debug.Log("Checkpoint set at: " + checkpoint.position);
         }
         else
@@ -113,7 +111,7 @@ public class PlayerHealth : MonoBehaviour
 
     public void RestartGame()
     {
-        Time.timeScale = 1; // Lanjutkan waktu
-        SceneManager.LoadScene("MainMenu"); // Kembali ke main menu
+        Time.timeScale = 1;
+        SceneManager.LoadScene("MainMenu");
     }
 }

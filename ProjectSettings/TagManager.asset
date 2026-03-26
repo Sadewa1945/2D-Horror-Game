@@ -5,15 +5,17 @@ TagManager:
   serializedVersion: 2
   tags:
   - Ambacong
+  - enemy
+  - Batu
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Batu
   - Water
   - UI
-  - 
-  - 
+  - MapOnly
+  - enemy
   - karakter
   - Tembok
   - Dekor
